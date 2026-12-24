@@ -1,147 +1,42 @@
-# ZORO Analyzer – Frontend (Next.js)
+# Analyse automatisée d'articles : frontend
 
-Interface web du projet **ZORO Analyzer**, une plateforme permettant d'analyser automatiquement des articles via deux services d'IA :
+Interface web où l'on colle un article pour obtenir sa catégorie, un résumé d'une phrase et son ton.
 
-- **Hugging Face – Zero-Shot Classification**
-- **Google Gemini – Résumé + Tonalité + Synthèse contextuelle**
+Elle a besoin du [backend FastAPI](https://github.com/manalfarouq/Plateforme-d-analyse-automatisee-d-articles-backend), qui appelle Hugging Face et Gemini.
 
-Ce frontend communique avec un backend Python sécurisé via **JWT**.
+## Fonctionnalités
 
-**Backend associé :**  [Plateforme de ZORO Analyzer - Backend](https://github.com/manalfarouq/Plateforme-d-analyse-automatisee-d-articles-backend.git)
+- Création de compte et connexion ; le jeton JWT est gardé dans `localStorage`.
+- Page d'analyse réservée aux personnes connectées (`ProtectedRoute`).
+- Affichage de la catégorie, de son score, du résumé et du ton, avec états de chargement et d'erreur.
+- Historique des analyses.
 
----
+Construit avec Next.js 16 (App Router), React 19, CSS Modules et Tailwind CSS 4.
 
-## Fonctionnalités principales du Frontend
+## Démarrage
 
-- **Interface moderne Next.js** (App Router)
-- **Authentification complète** :
-    - Inscription
-    - Connexion
-    - Stockage et gestion du token JWT côté client
-    - Protection des routes (`ProtectedRoute`)
-- **Page d'analyse** :
-    - Zone de saisie du texte
-    - Appel au backend pour lancer l'analyse
-    - Affichage de :
-        - Catégorie prédite (via Hugging Face)
-        - Score associé
-        - Résumé généré (via Gemini)
-        - Ton détecté (positif / neutre / négatif)
-    - Gestion du **loading**, des **erreurs**, et des **états de succès**
-- **Design responsive**
-- **Intégration en production via Docker**
-
----
-
-## Structure du projet
+Prérequis : Node.js 20 et le backend lancé sur les ports 8000 (comptes) et 8001 (analyse).
 
 ```bash
-app/
-│
-├── analyse/
-│   ├── analyse.module.css
-│   └── page.js                # Page d'analyse (texte → backend → résultats)
-│
-├── auth/
-│   ├── auth.module.css
-│   └── page.js                # Connexion / Inscription (JWT)
-│
-├── services/
-│   ├── api.js                 # Configuration Axios + fonctions API
-│   ├── globals.css
-│   ├── home.module.css
-│   ├── layout.js
-│   └── page.tsx               # Page d'accueil
-│
-components/
-│   ├── styles/
-│   │   └── Header.tsx         # Header + Navbar
-│   └── ProtectedRoute.js      # Protection des pages privées
-```
-
-## Configuration — Variables d'environnement
-
-Créer un fichier `.env.local` et ajouter :
-
-```bash
-NEXT_PUBLIC_API_URL=http://localhost:8000
-```
-
-➡️ L'URL pointe vers ton backend Python.
-
-## Installation & Lancement
-### 1. Installer les dépendances :
-```bash
+git clone https://github.com/manalfarouq/plateforme-d-analyse-automatisee-d-articles-frontend.git
+cd plateforme-d-analyse-automatisee-d-articles-frontend
 npm install
-```
-### 2. Lancer en mode développement :
-```bash
 npm run dev
 ```
-L'application sera accessible sur : http://localhost:3000
 
-## Lancement via Docker
-Le frontend inclut un Dockerfile et docker-compose.yml :
+L'application s'ouvre sur `http://localhost:3000`. Les adresses du backend sont réglées dans [next.config.ts](next.config.ts), qui relaie `/api/auth` et `/api/analyse`.
 
-Construire l'image :
-```bash
-docker build -t hybrid-analyzer-frontend .
-Lancer avec docker-compose :
-bash
-docker-compose up --build
-```
-Le service s'exécute sur : http://localhost:3000
+## Structure
 
-## Authentification (JWT)
+| Dossier | Contenu |
+|---|---|
+| `app/auth` | connexion et inscription |
+| `app/analyse` | page d'analyse |
+| `app/services/api.js` | appels au backend |
+| `components` | en-tête, animations, protection des pages |
 
-L'application utilise :
+## Limites
 
-* **Login** → `/auth`
-* **Inscription** → `/auth`
-
-Le token JWT est stocké dans `localStorage`. Le composant `ProtectedRoute` bloque l'accès à la page `/analyse` si l'utilisateur n'est pas connecté.
-
-Exemple d'utilisation du JWT côté frontend :
-
-```javascript
-const token = localStorage.getItem('token');
-axios.get('/analyze', { headers: { Authorization: `Bearer ${token}` } });
-```
-## Intégration avec le Backend
-
-Le frontend utilise `/services/api.js` pour appeler les routes suivantes :
-
-| Action | Méthode | Route | Body / Headers | Description |
-| :--- | :--- | :--- | :--- | :--- |
-| **Login** | `POST` | `/login` | Body: `{ "username": "...", "password": "..." }` | Retourne le token JWT |
-| **Register** | `POST` | `/register` | Body: `{ "username": "...", "password": "..." }` | Crée un nouvel utilisateur |
-| **Analyze** (Protégé) | `POST` | `/analyze` | Body: `{ "text": "..." }` / Headers: `Authorization: Bearer <token>` | Lance l'analyse AI |
-
-**Réponse affichée** dans `/analyse` :
-
-```json
-{
-    "category": "Finance",
-    "score": 0.93,
-    "summary": "...",
-    "tone": "positif"
-}
-```
-## Commandes utiles
-
-| Commande | Description |
-| :--- | :--- |
-| `npm install` | Installe les dépendances |
-| `npm run dev` | Mode développement |
-| `npm run build` | Build production |
-| `npm start` | Lancement production |
-| `docker-compose up` | Exécute Docker |
-
----
-
-## UI / UX
-
-* **Responsive** via CSS Modules (`*.module.css`).
-* Animation & feedback : `loaders`, transitions, messages d'erreur.
-* `Header` animé avec affichage conditionnel du menu.
-
+- Les adresses du backend visent la machine locale : dans un conteneur Docker, elles sont à adapter dans `next.config.ts`.
+- Un jeton dans `localStorage` est lisible par tout script de la page ; un cookie `HttpOnly` serait plus sûr.
+- Pas de tests automatisés.
